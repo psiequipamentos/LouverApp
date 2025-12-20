@@ -51,7 +51,7 @@ export function Dashboard({ user }: { user: AppUser }) {
   >('overview')
   const [adminMenuOpen, setAdminMenuOpen] = useState(false)
   const [adminInitialSection, setAdminInitialSection] = useState<
-    'categorias' | 'momentos' | 'estilos' | 'membros' | 'importar'
+    'categorias' | 'momentos' | 'estilos' | 'membros' | 'importar' | 'notificacoes'
   >('categorias')
   const [categorias, setCategorias] = useState<Categoria[]>([])
   const [momentos, setMomentos] = useState<MomentoCulto[]>([])
@@ -396,9 +396,8 @@ export function Dashboard({ user }: { user: AppUser }) {
   }
 
   return (
-    <div className="min-h-screen bg-slate-900 text-slate-50 px-4 py-5 flex flex-col items-center">
-      <div className="w-full max-w-6xl">
-        <header className="mb-4 flex items-center justify-between gap-4">
+    <div className="min-h-screen bg-slate-900 text-slate-50">
+      <header className="mb-4 flex items-center justify-between gap-4">
           <div>
             <p className="text-[10px] uppercase tracking-[0.18em] text-slate-500">Igreja</p>
             <h1 className="text-xl font-semibold tracking-tight text-emerald-400">
@@ -406,7 +405,7 @@ export function Dashboard({ user }: { user: AppUser }) {
             </h1>
           </div>
           <div className="flex items-center gap-3">
-            {user.papel === 'admin' && (
+            {(user.papel === 'admin' || user.papel === 'lider') && (
               <div className="relative">
                 <button
                   type="button"
@@ -437,6 +436,7 @@ export function Dashboard({ user }: { user: AppUser }) {
                         { key: 'estilos', label: '🎚 Estilos' },
                         { key: 'membros', label: '👥 Membros' },
                         { key: 'importar', label: '⬇️ Importar CSV' },
+                        { key: 'notificacoes', label: '🔔 Notificações' },
                       ] as const
                     ).map((item) => (
                       <button
@@ -472,12 +472,12 @@ export function Dashboard({ user }: { user: AppUser }) {
               </button>
             </div>
           </div>
-        </header>
+      </header>
 
-        <div className="mb-5 flex items-center justify-between gap-3">
-          <div className="flex-1 flex items-center gap-2 rounded-full border border-slate-700/70 bg-slate-900/80 p-1 text-[11px]">
+      <div className="mb-5 flex items-center justify-between gap-3">
+          <div className="flex-1 flex flex-wrap gap-2 rounded-2xl border border-slate-700/70 bg-slate-900/80 p-2 text-[11px]">
             <button
-              className={`flex-1 inline-flex items-center justify-center gap-1 rounded-full px-3 py-1.5 transition ${
+              className={`flex-1 min-w-[140px] inline-flex items-center justify-center gap-1 rounded-full px-3 py-1.5 transition ${
                 activeTab === 'overview'
                   ? 'bg-emerald-500 text-slate-900 shadow'
                   : 'text-slate-400 hover:text-slate-100'
@@ -489,7 +489,7 @@ export function Dashboard({ user }: { user: AppUser }) {
               <span>Visão geral</span>
             </button>
             <button
-              className={`flex-1 inline-flex items-center justify-center gap-1 rounded-full px-3 py-1.5 transition ${
+              className={`flex-1 min-w-[140px] inline-flex items-center justify-center gap-1 rounded-full px-3 py-1.5 transition ${
                 activeTab === 'musicas'
                   ? 'bg-emerald-500 text-slate-900 shadow'
                   : 'text-slate-400 hover:text-slate-100'
@@ -501,7 +501,7 @@ export function Dashboard({ user }: { user: AppUser }) {
               <span>Músicas</span>
             </button>
             <button
-              className={`flex-1 inline-flex items-center justify-center gap-1 rounded-full px-3 py-1.5 transition ${
+              className={`flex-1 min-w-[140px] inline-flex items-center justify-center gap-1 rounded-full px-3 py-1.5 transition ${
                 activeTab === 'escala'
                   ? 'bg-emerald-500 text-slate-900 shadow'
                   : 'text-slate-400 hover:text-slate-100'
@@ -513,10 +513,10 @@ export function Dashboard({ user }: { user: AppUser }) {
               <span>Escala</span>
             </button>
           </div>
-        </div>
+      </div>
         
-        {activeTab === 'overview' && (
-          <main className="space-y-4">
+      {activeTab === 'overview' && (
+        <main className="space-y-4">
             {/* Estatísticas de Músicas */}
             <section className="w-full rounded-2xl border border-slate-700/70 bg-slate-900/80 p-4 shadow-sm">
               <div className="flex items-center justify-between gap-3 mb-3">
@@ -681,33 +681,32 @@ export function Dashboard({ user }: { user: AppUser }) {
                 </div>
               )}
             </section>
-          </main>
-        )}
+        </main>
+      )}
 
-        {activeTab === 'admin' && (
-          <AdminPanel
-            user={user}
-            categorias={categorias}
-            momentos={momentos}
-            estilos={estilos}
-            initialSection={adminInitialSection}
-            onCategoriasChange={carregarCategorias}
-            onMomentosChange={carregarMomentos}
-            onEstilosChange={carregarEstilos}
-          />
-        )}
+      {activeTab === 'admin' && (
+        <AdminPanel
+          user={user}
+          categorias={categorias}
+          momentos={momentos}
+          estilos={estilos}
+          initialSection={adminInitialSection}
+          onCategoriasChange={carregarCategorias}
+          onMomentosChange={carregarMomentos}
+          onEstilosChange={carregarEstilos}
+        />
+      )}
 
-        {activeTab === 'escala' && <Escala user={user} />}
+      {activeTab === 'escala' && <Escala user={user} />}
 
-        {activeTab === 'musicas' && (
-          <Musicas
-            user={user}
-            categorias={categorias}
-            momentos={momentos}
-            estilos={estilos}
-          />
-        )}
-      </div>
+      {activeTab === 'musicas' && (
+        <Musicas
+          user={user}
+          categorias={categorias}
+          momentos={momentos}
+          estilos={estilos}
+        />
+      )}
     </div>
   )
 }

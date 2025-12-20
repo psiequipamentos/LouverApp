@@ -688,9 +688,15 @@ export function MembrosPanel({ user }: MembrosPanelProps) {
                         })
                         .eq('id', editandoMembroId)
                         .select('id, papel, funcoes')
-                        .single()
+                        .maybeSingle()
                       if (error) {
                         setMembrosError(`Erro ao atualizar membro: ${error.message}`)
+                        return
+                      }
+
+                      if (!data) {
+                        setMembrosError('Sem permissão para atualizar este membro.')
+                        await carregarMembros()
                         return
                       }
 

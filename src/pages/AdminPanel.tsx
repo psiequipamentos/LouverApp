@@ -5,13 +5,14 @@ import { MomentosPanel } from './Admin/MomentosPanel'
 import { EstilosPanel } from './Admin/EstilosPanel'
 import { MembrosPanel } from './Admin/MembrosPanel'
 import { ImportarCSVPanel } from './Admin/ImportarCSVPanel'
+import { NotificacoesPanel } from './Admin/NotificacoesPanel'
 
 interface AdminPanelProps {
   user: AppUser
   categorias: Categoria[]
   momentos: MomentoCulto[]
   estilos: Estilo[]
-  initialSection?: 'categorias' | 'momentos' | 'estilos' | 'membros' | 'importar'
+  initialSection?: 'categorias' | 'momentos' | 'estilos' | 'membros' | 'importar' | 'notificacoes'
   onCategoriasChange: () => void
   onMomentosChange: () => void
   onEstilosChange: () => void
@@ -28,7 +29,7 @@ export function AdminPanel({
   onEstilosChange,
 }: AdminPanelProps) {
   const [adminSection, setAdminSection] = useState<
-    'categorias' | 'momentos' | 'estilos' | 'membros' | 'importar'
+    'categorias' | 'momentos' | 'estilos' | 'membros' | 'importar' | 'notificacoes'
   >(initialSection)
 
   useEffect(() => {
@@ -58,6 +59,7 @@ export function AdminPanel({
           onEstilosChange={onEstilosChange}
         />
       )}
+      {adminSection === 'notificacoes' && <NotificacoesPanel user={user} />}
     </main>
   )
 }

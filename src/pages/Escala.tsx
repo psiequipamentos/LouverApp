@@ -20,6 +20,15 @@ export function Escala({ user }: EscalaProps) {
   const [indisponibilidadeError, setIndisponibilidadeError] = useState<string | null>(null)
   const [savingIndisponibilidade, setSavingIndisponibilidade] = useState(false)
 
+  const [novoEscaladoMinistrante, setNovoEscaladoMinistrante] = useState(false)
+
+  const [mesExportacao, setMesExportacao] = useState(() => {
+    const now = new Date()
+    const yyyy = now.getFullYear()
+    const mm = String(now.getMonth() + 1).padStart(2, '0')
+    return `${yyyy}-${mm}`
+  })
+
   const EVENTOS_POR_PAGINA = 3
   const [paginaEventos, setPaginaEventos] = useState(1)
 
@@ -574,6 +583,7 @@ export function Escala({ user }: EscalaProps) {
         escala_id: escala.id,
         usuario_id: novoEscaladoUsuarioId,
         funcao: novoEscaladoFuncao.trim(),
+        is_ministrante: novoEscaladoMinistrante,
       })
 
       if (error) {
@@ -587,10 +597,32 @@ export function Escala({ user }: EscalaProps) {
 
       setNovoEscaladoUsuarioId('')
       setNovoEscaladoFuncao('')
+      setNovoEscaladoMinistrante(false)
       await carregarEscalados()
     } catch (e) {
       console.error('Erro ao adicionar escalado:', e)
       setEscalaError('Erro ao adicionar membro à escala.')
+    }
+  }
+
+  const alternarMinistrante = async (id: string, next: boolean) => {
+    try {
+      setEscalaError(null)
+
+      const { error } = await supabase
+        .from('escalados')
+        .update({ is_ministrante: next })
+        .eq('id', id)
+
+      if (error) {
+        setEscalaError(error.message)
+        return
+      }
+
+      await carregarEscalados()
+    } catch (e) {
+      console.error('Erro ao alternar ministrante:', e)
+      setEscalaError('Erro ao atualizar ministrante.')
     }
   }
 
@@ -686,9 +718,37 @@ export function Escala({ user }: EscalaProps) {
   }
 
   const publicarEscala = async (eventoId: string) => {
+    try {
+      setEscalaError(null)
+      const escala = await obterOuCriarEscala(eventoId)
+      if (!escala) return
+
+      const { data: ministrantesData, error: ministrantesErr } = await supabase
+        .from('escalados')
+        .select('id')
+        .eq('escala_id', escala.id)
+        .eq('is_ministrante', true)
+        .limit(1)
+
+      if (ministrantesErr) {
+        setEscalaError(ministrantesErr.message)
+        return
+      }
+
+      if (!ministrantesData || ministrantesData.length === 0) {
+        setEscalaError('Defina pelo menos 1 ministrante antes de publicar a escala.')
+        return
+      }
+    } catch (e) {
+      console.error('Erro ao validar ministrantes:', e)
+      setEscalaError('Erro ao validar ministrantes antes de publicar.')
+      return
+    }
+
     abrirConfirmacao({
       title: 'Publicar escala',
-      message: 'Após publicada, não será possível editar a escala deste evento. Deseja continuar?',
+      message:
+        'Após publicada, os escalados não poderão ser alterados. Músicas poderão ser ajustadas por Admin/Líder e pelos ministrantes. Deseja continuar?',
       actionLabel: 'Publicar',
       onConfirm: async () => {
         try {
@@ -809,6 +869,233 @@ export function Escala({ user }: EscalaProps) {
     paginaEventos * EVENTOS_POR_PAGINA,
   )
 
+  const handleImprimirEscalaMensal = async () => {
+    if (user.papel !== 'admin' && user.papel !== 'lider') return
+    if (!mesExportacao) return
+
+    try {
+      setEventoError(null)
+      const [anoStr, mesStr] = mesExportacao.split('-')
+      const ano = Number(anoStr)
+      const mes = Number(mesStr)
+      if (!Number.isFinite(ano) || !Number.isFinite(mes) || mes < 1 || mes > 12) {
+        setEventoError('Mês inválido para exportação.')
+        return
+      }
+
+      const inicio = new Date(ano, mes - 1, 1)
+      const fim = new Date(ano, mes, 0)
+      const inicioStr = inicio.toISOString().split('T')[0]
+      const fimStr = fim.toISOString().split('T')[0]
+
+      const escapeHtml = (value: string) =>
+        value
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;')
+
+      const { data: eventosMes, error: eventosErr } = await supabase
+        .from('eventos')
+        .select('id, tipo, data, hora')
+        .eq('igreja_id', user.igrejaId)
+        .gte('data', inicioStr)
+        .lte('data', fimStr)
+        .order('data', { ascending: true })
+        .order('hora', { ascending: true })
+
+      if (eventosErr) {
+        setEventoError(eventosErr.message)
+        return
+      }
+
+      const eventosList = (eventosMes as Evento[] | null) ?? []
+      if (eventosList.length === 0) {
+        setEventoError('Nenhum evento encontrado para o mês selecionado.')
+        return
+      }
+
+      const eventoIds = eventosList.map((e) => e.id)
+      const { data: escalasMes, error: escalasErr } = await supabase
+        .from('escalas')
+        .select('id, evento_id')
+        .eq('igreja_id', user.igrejaId)
+        .in('evento_id', eventoIds)
+
+      if (escalasErr) {
+        setEventoError(escalasErr.message)
+        return
+      }
+
+      const escalasList = (escalasMes as Array<{ id: string; evento_id: string }> | null) ?? []
+      const escalaByEvento = new Map(escalasList.map((e) => [e.evento_id, e.id]))
+
+      const escalaIds = escalasList.map((e) => e.id)
+      let escaladosList: Array<
+        Escalado & {
+          usuario?: { id: string; nome: string } | null
+        }
+      > = []
+
+      if (escalaIds.length > 0) {
+        const { data: escaladosMes, error: escaladosErr } = await supabase
+          .from('escalados')
+          .select(
+            `
+            id,
+            escala_id,
+            usuario_id,
+            funcao,
+            is_ministrante,
+            created_at,
+            usuario:usuarios(id, nome)
+          `,
+          )
+          .in('escala_id', escalaIds)
+
+        if (escaladosErr) {
+          setEventoError(escaladosErr.message)
+          return
+        }
+
+        escaladosList = (escaladosMes as unknown as typeof escaladosList) ?? []
+      }
+
+      const escaladosPorEscala = new Map<string, typeof escaladosList>()
+      for (const e of escaladosList) {
+        const arr = escaladosPorEscala.get(e.escala_id) ?? []
+        arr.push(e)
+        escaladosPorEscala.set(e.escala_id, arr)
+      }
+
+      const isVoz = (funcao: string) => {
+        const f = funcao.toLowerCase()
+        return (
+          f.includes('voz') ||
+          f.includes('vocal') ||
+          f.includes('back') ||
+          f.includes('canto') ||
+          f.includes('cantor') ||
+          f.includes('cantora')
+        )
+      }
+
+      const diasSemana: Record<string, string> = {
+        dom: 'DOM',
+        seg: 'SEG',
+        ter: 'TER',
+        qua: 'QUA',
+        qui: 'QUI',
+        sex: 'SEX',
+        sáb: 'SÁB',
+        sab: 'SÁB',
+      }
+
+      const formatDiaSemana = (dateStr: string) => {
+        const d = new Date(dateStr + 'T00:00:00')
+        const w = d
+          .toLocaleDateString('pt-BR', { weekday: 'short' })
+          .replace('.', '')
+          .toLowerCase()
+        return diasSemana[w] ?? w.toUpperCase()
+      }
+
+      const tituloIgreja = (user.igrejaNome ?? 'Louvor').toUpperCase()
+      const mesNome = inicio
+        .toLocaleDateString('pt-BR', { month: 'long' })
+        .toUpperCase()
+
+      const linhas = eventosList
+        .map((ev) => {
+          const escalaId = escalaByEvento.get(ev.id)
+          const escaladosEvento = escalaId ? escaladosPorEscala.get(escalaId) ?? [] : []
+
+          const vozes = escaladosEvento.filter((x) => isVoz(x.funcao))
+          const musicos = escaladosEvento.filter((x) => !isVoz(x.funcao))
+
+          const fmtNome = (x: typeof escaladosEvento[number]) => {
+            const nome = (x.usuario?.nome ?? 'Membro').toUpperCase()
+            return x.is_ministrante ? `*${nome}` : nome
+          }
+
+          const vozesTxt = vozes.length > 0 ? vozes.map(fmtNome).join(', ') : '-'
+          const musicosTxt = musicos.length > 0 ? musicos.map(fmtNome).join(', ') : '-'
+
+          const d = new Date(ev.data + 'T00:00:00')
+          const dd = String(d.getDate()).padStart(2, '0')
+          const mm = String(d.getMonth() + 1).padStart(2, '0')
+          const diaSemana = formatDiaSemana(ev.data)
+
+          return `
+            <div class="row">
+              <div class="cell cell-date">
+                <div class="date">${dd}/${mm}</div>
+                <div class="dow">${diaSemana}</div>
+              </div>
+              <div class="cell cell-body">${escapeHtml(vozesTxt)}</div>
+              <div class="cell cell-body">${escapeHtml(musicosTxt)}</div>
+            </div>
+          `
+        })
+        .join('')
+
+      const html = `<!DOCTYPE html>
+        <html>
+          <head>
+            <meta charSet="utf-8" />
+            <title>${escapeHtml(tituloIgreja)} - Escala Mensal</title>
+            <style>
+              @page { margin: 18mm 14mm; }
+              body { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; margin: 0; color: #e2e8f0; background: #061c32; }
+              .wrap { width: 100%; }
+              .header { background: #062a4a; padding: 26px 24px 18px 24px; text-align: center; }
+              .title { font-weight: 800; letter-spacing: 0.16em; font-size: 34px; margin: 0; color: #ffffff; }
+              .subtitle { margin: 8px 0 0 0; font-size: 12px; letter-spacing: 0.18em; color: #cbd5e1; }
+              .content { padding: 22px 10px 0 10px; }
+              .table { width: 100%; }
+              .thead { display: grid; grid-template-columns: 110px 1fr 1fr; gap: 12px; margin-bottom: 10px; }
+              .th { background: #0b4f78; color: #ffffff; font-weight: 800; letter-spacing: 0.12em; text-align: center; padding: 14px 10px; border: 4px solid #061c32; }
+              .row { display: grid; grid-template-columns: 110px 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+              .cell { border: 4px solid #061c32; background: #7b8ea2; color: #ffffff; padding: 14px 12px; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 700; letter-spacing: 0.05em; }
+              .cell-date { background: #6f8398; flex-direction: column; gap: 6px; }
+              .date { font-size: 18px; font-weight: 900; }
+              .dow { font-size: 12px; font-weight: 900; opacity: 0.95; }
+              .cell-body { font-size: 12px; line-height: 1.25; }
+            </style>
+          </head>
+          <body>
+            <div class="wrap">
+              <div class="header">
+                <h1 class="title">${escapeHtml(tituloIgreja)}</h1>
+                <p class="subtitle">ESCALA MENSAL — MÊS DE ${escapeHtml(mesNome)}</p>
+              </div>
+              <div class="content">
+                <div class="table">
+                  <div class="thead">
+                    <div class="th">DATA</div>
+                    <div class="th">VOZES</div>
+                    <div class="th">MÚSICOS</div>
+                  </div>
+                  ${linhas}
+                </div>
+              </div>
+            </div>
+          </body>
+        </html>`
+
+      const janela = window.open('', '_blank')
+      if (!janela) return
+      janela.document.write(html)
+      janela.document.close()
+      janela.focus()
+      janela.print()
+    } catch (e) {
+      console.error(e)
+      setEventoError('Erro ao gerar PDF da escala mensal.')
+    }
+  }
+
   return (
     <main className="space-y-4">
       <section className="rounded-2xl bg-slate-900/60 p-4 shadow-sm">
@@ -818,6 +1105,32 @@ export function Escala({ user }: EscalaProps) {
             <p className="text-[11px] text-slate-400">Agenda, montagem de escala e indisponibilidades</p>
           </div>
         </div>
+
+        {(user.papel === 'admin' || user.papel === 'lider') && (
+          <div className="mb-4 flex items-end justify-between gap-2 flex-wrap">
+            <div className="flex items-end gap-2 flex-wrap">
+              <div>
+                <label className="block text-[10px] text-slate-400 mb-1" htmlFor="mesExportacao">
+                  Mês para exportação
+                </label>
+                <input
+                  id="mesExportacao"
+                  type="month"
+                  value={mesExportacao}
+                  onChange={(e) => setMesExportacao(e.target.value)}
+                  className="rounded-xl border border-slate-700/70 bg-slate-900/80 px-3 py-2 text-xs text-slate-50 outline-none focus:ring-1 focus:ring-emerald-500"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={handleImprimirEscalaMensal}
+                className="px-3 py-2 rounded-xl border border-slate-700/70 text-slate-200 hover:bg-slate-800"
+              >
+                📄 Baixar PDF da escala (mensal)
+              </button>
+            </div>
+          </div>
+        )}
         
         <div className="space-y-4">
           <div>
@@ -919,6 +1232,20 @@ export function Escala({ user }: EscalaProps) {
                     ? escalaMusicas.filter((em) => em.escala_id === escalaDoEvento.id)
                     : []
 
+                  const isMinistranteDoEvento =
+                    !!escalaDoEvento &&
+                    escaladosDoEvento.some((e) => e.usuario_id === user.id && e.is_ministrante)
+
+                  const podeEditarEscalados = (user.papel === 'admin' || user.papel === 'lider') && !escalaPublicada
+                  const podeEditarMusicas =
+                    user.papel === 'admin' ||
+                    user.papel === 'lider' ||
+                    (escalaPublicada && isMinistranteDoEvento)
+
+                  const podeAbrirEditor = podeEditarEscalados || podeEditarMusicas
+
+                  const ministrantesDoEvento = escaladosDoEvento.filter((e) => e.is_ministrante)
+
                   return (
                     <div
                       key={evento.id}
@@ -958,7 +1285,7 @@ export function Escala({ user }: EscalaProps) {
                                   {em.musica?.nome ?? 'Música'}
                                   {em.tom_escolhido ? ` | Tom: ${em.tom_escolhido}` : ''}
                                 </span>
-                                {(user.papel === 'admin' || user.papel === 'lider') && !escalaPublicada && (
+                                {podeEditarMusicas && (
                                   <button
                                     type="button"
                                     onClick={() => removerMusicaEscala(em.id)}
@@ -992,17 +1319,32 @@ export function Escala({ user }: EscalaProps) {
                                   <span className="font-medium truncate">
                                     {esc.usuario?.nome ?? 'Membro'}
                                   </span>
+                                  {esc.is_ministrante && (
+                                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500 text-slate-900 border border-amber-300/60 whitespace-nowrap font-semibold">
+                                      ⭐ Ministrante
+                                    </span>
+                                  )}
                                   <span className="text-slate-400">- {esc.funcao}</span>
                                 </div>
-                                {(user.papel === 'admin' || user.papel === 'lider') && !escalaPublicada && (
-                                  <button
-                                    type="button"
-                                    onClick={() => removerEscalado(esc.id)}
-                                    aria-label="Remover membro"
-                                    className="shrink-0 h-7 w-7 inline-flex items-center justify-center rounded-xl border border-red-600/60 text-[12px] text-red-200 hover:bg-red-900/40"
-                                  >
-                                    🗑
-                                  </button>
+                                {podeEditarEscalados && (
+                                  <div className="shrink-0 flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => alternarMinistrante(esc.id, !esc.is_ministrante)}
+                                      aria-label={esc.is_ministrante ? 'Remover ministrante' : 'Definir como ministrante'}
+                                      className="h-7 w-7 inline-flex items-center justify-center rounded-xl border border-amber-500/60 text-[12px] text-amber-200 hover:bg-amber-900/30"
+                                    >
+                                      ⭐
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => removerEscalado(esc.id)}
+                                      aria-label="Remover membro"
+                                      className="h-7 w-7 inline-flex items-center justify-center rounded-xl border border-red-600/60 text-[12px] text-red-200 hover:bg-red-900/40"
+                                    >
+                                      🗑
+                                    </button>
+                                  </div>
                                 )}
                               </div>
                             ))}
@@ -1012,8 +1354,19 @@ export function Escala({ user }: EscalaProps) {
                         )}
                       </div>
 
+                      {ministrantesDoEvento.length > 0 && (
+                        <p className="text-[11px] text-slate-400">
+                          ⭐ Ministrantes:{' '}
+                          <span className="text-slate-200">
+                            {ministrantesDoEvento
+                              .map((m) => m.usuario?.nome ?? 'Membro')
+                              .join(', ')}
+                          </span>
+                        </p>
+                      )}
+
                       <div className="flex gap-2 flex-wrap justify-end pt-1">
-                        {(user.papel === 'admin' || user.papel === 'lider') && (
+                        {podeAbrirEditor && (
                           <button
                             type="button"
                             onClick={() =>
@@ -1021,13 +1374,17 @@ export function Escala({ user }: EscalaProps) {
                             }
                             className="px-3 py-2 rounded-xl border border-slate-700/70 bg-transparent text-[11px] text-slate-200 hover:bg-slate-800 whitespace-nowrap"
                           >
-                            {eventoSelecionadoId === evento.id ? 'Fechar escala' : 'Montar escala'}
+                            {eventoSelecionadoId === evento.id
+                              ? 'Fechar'
+                              : podeEditarEscalados
+                              ? 'Montar escala'
+                              : 'Editar músicas'}
                           </button>
                         )}
                         {(user.papel === 'admin' || user.papel === 'lider') && !escalaPublicada && (
                           <button
                             type="button"
-                            onClick={() => publicarEscala(evento.id)}
+                            onClick={() => void publicarEscala(evento.id)}
                             className="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700/70 text-[11px] font-semibold text-slate-100 hover:bg-slate-700 whitespace-nowrap"
                           >
                             Publicar escala
@@ -1046,80 +1403,98 @@ export function Escala({ user }: EscalaProps) {
 
                       {/* Formulário de montagem de escala */}
                       {eventoSelecionadoId === evento.id &&
-                        (user.papel === 'admin' || user.papel === 'lider') && (
+                        podeAbrirEditor && (
                           <div className="mt-2 bg-slate-950/50 border border-slate-700/70 rounded-xl p-4 space-y-3">
-                            <p className="text-[11px] text-slate-300 mb-1">
-                              Selecione um membro da igreja e a função para este evento.
-                            </p>
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-                              <div>
-                                <label className="block text-[10px] font-medium text-slate-300 mb-1" htmlFor="membro">
-                                  Membro
-                                </label>
-                                <select
-                                  id="membro"
-                                  value={novoEscaladoUsuarioId}
-                                  onChange={(e) => setNovoEscaladoUsuarioId(e.target.value)}
-                                  className="w-full rounded-xl border border-slate-700/70 bg-slate-900/80 px-3 py-2 text-xs text-slate-50 outline-none focus:ring-1 focus:ring-emerald-500"
-                                >
-                                  <option value="">Selecione um membro</option>
-                                  {membros
-                                    .filter((membro) => {
-                                      const funcoes = membro.funcoes ?? []
-                                      const temPerfil = funcoes.includes('voz') || funcoes.includes('musico')
-                                      const isCurrentUser = membro.id === user.id
+                            {podeEditarEscalados && (
+                              <>
+                                <p className="text-[11px] text-slate-300 mb-1">
+                                  Selecione um membro da igreja e a função para este evento.
+                                </p>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                                  <div>
+                                    <label className="block text-[10px] font-medium text-slate-300 mb-1" htmlFor="membro">
+                                      Membro
+                                    </label>
+                                    <select
+                                      id="membro"
+                                      value={novoEscaladoUsuarioId}
+                                      onChange={(e) => setNovoEscaladoUsuarioId(e.target.value)}
+                                      className="w-full rounded-xl border border-slate-700/70 bg-slate-900/80 px-3 py-2 text-xs text-slate-50 outline-none focus:ring-1 focus:ring-emerald-500"
+                                    >
+                                      <option value="">Selecione um membro</option>
+                                      {membros
+                                        .filter((membro) => {
+                                          const funcoes = membro.funcoes ?? []
+                                          const temPerfil = funcoes.includes('voz') || funcoes.includes('musico')
+                                          const isCurrentUser = membro.id === user.id
 
-                                      // Regra: entra quem tem perfil (voz/músico) OU é o usuário logado
-                                      if (!temPerfil && !isCurrentUser) return false
+                                          if (!temPerfil && !isCurrentUser) return false
 
-                                      // Filtra membros que NÃO estão indisponíveis na data do evento
-                                      const indispDoMembro = todasIndisponibilidades.filter(
-                                        (ind) => ind.usuario_id === membro.id
-                                      )
-                                      const estaIndisponivel = indispDoMembro.some((ind) => {
-                                        const inicio = ind.data
-                                        const fim = ind.data_fim ?? ind.data
-                                        return evento.data >= inicio && evento.data <= fim
-                                      })
-                                      return !estaIndisponivel
-                                    })
-                                    .map((membro) => {
-                                      const funcoesTexto = (membro.funcoes ?? [])
-                                        .map((f) => (f === 'voz' ? 'Voz' : f === 'musico' ? 'Músico' : f))
-                                        .join(', ')
+                                          const indispDoMembro = todasIndisponibilidades.filter(
+                                            (ind) => ind.usuario_id === membro.id
+                                          )
+                                          const estaIndisponivel = indispDoMembro.some((ind) => {
+                                            const inicio = ind.data
+                                            const fim = ind.data_fim ?? ind.data
+                                            return evento.data >= inicio && evento.data <= fim
+                                          })
+                                          return !estaIndisponivel
+                                        })
+                                        .map((membro) => {
+                                          const funcoesTexto = (membro.funcoes ?? [])
+                                            .map((f) => (f === 'voz' ? 'Voz' : f === 'musico' ? 'Músico' : f))
+                                            .join(', ')
 
-                                      return (
-                                        <option key={membro.id} value={membro.id}>
-                                          {membro.nome ?? 'Sem nome'} ({membro.papel}
-                                          {funcoesTexto ? ` • ${funcoesTexto}` : ''})
-                                        </option>
-                                      )
-                                    })}
-                                </select>
-                              </div>
-                              <div>
-                                <label className="block text-[10px] font-medium text-slate-300 mb-1" htmlFor="funcao">
-                                  Função
-                                </label>
-                                <input
-                                  id="funcao"
-                                  type="text"
-                                  value={novoEscaladoFuncao}
-                                  onChange={(e) => setNovoEscaladoFuncao(e.target.value)}
-                                  placeholder="Ex: Voz, Teclado, Bateria..."
-                                  className="w-full rounded-xl border border-slate-700/70 bg-slate-900/80 px-3 py-2 text-xs text-slate-50 placeholder:text-slate-500 outline-none focus:ring-1 focus:ring-emerald-500"
-                                />
-                              </div>
-                              <div className="flex items-end">
-                                <button
-                                  type="button"
-                                  onClick={adicionarEscalado}
-                                  className="w-full inline-flex items-center justify-center rounded-xl bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-50 hover:bg-slate-900"
-                                >
-                                  Adicionar membro
-                                </button>
-                              </div>
-                            </div>
+                                          return (
+                                            <option key={membro.id} value={membro.id}>
+                                              {membro.nome ?? 'Sem nome'} ({membro.papel}
+                                              {funcoesTexto ? ` • ${funcoesTexto}` : ''})
+                                            </option>
+                                          )
+                                        })}
+                                    </select>
+                                  </div>
+                                  <div>
+                                    <label className="block text-[10px] font-medium text-slate-300 mb-1" htmlFor="funcao">
+                                      Função
+                                    </label>
+                                    <input
+                                      id="funcao"
+                                      type="text"
+                                      value={novoEscaladoFuncao}
+                                      onChange={(e) => setNovoEscaladoFuncao(e.target.value)}
+                                      placeholder="Ex: Voz, Teclado, Bateria..."
+                                      className="w-full rounded-xl border border-slate-700/70 bg-slate-900/80 px-3 py-2 text-xs text-slate-50 placeholder:text-slate-500 outline-none focus:ring-1 focus:ring-emerald-500"
+                                    />
+                                  </div>
+                                  <div className="flex items-end">
+                                    <button
+                                      type="button"
+                                      onClick={adicionarEscalado}
+                                      className="w-full inline-flex items-center justify-center rounded-xl bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-50 hover:bg-slate-900"
+                                    >
+                                      Adicionar membro
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <div className="mt-2 flex items-center gap-2">
+                                  <input
+                                    id={`novoMinistrante-${evento.id}`}
+                                    type="checkbox"
+                                    checked={novoEscaladoMinistrante}
+                                    onChange={(e) => setNovoEscaladoMinistrante(e.target.checked)}
+                                    className="w-4 h-4 rounded border-slate-600 bg-slate-800 text-amber-500 focus:ring-2 focus:ring-amber-500"
+                                  />
+                                  <label
+                                    htmlFor={`novoMinistrante-${evento.id}`}
+                                    className="text-[11px] font-medium text-slate-200 cursor-pointer"
+                                  >
+                                    Marcar como ministrante
+                                  </label>
+                                </div>
+                              </>
+                            )}
 
                             {/* Formulário para adicionar músicas */}
                             <div className="border-t border-slate-700 pt-3 mt-3">
@@ -1186,6 +1561,7 @@ export function Escala({ user }: EscalaProps) {
                                   <button
                                     type="button"
                                     onClick={() => adicionarMusicaEscala(evento.id)}
+                                    disabled={!podeEditarMusicas}
                                     className="w-full inline-flex items-center justify-center rounded-xl bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-50 hover:bg-slate-900"
                                   >
                                     Adicionar música
@@ -1481,7 +1857,7 @@ export function Escala({ user }: EscalaProps) {
                         disabled={indisponibilidadesFiltradas.length === 0}
                         className="px-3 py-2 rounded-xl border border-slate-700/70 text-slate-200 hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
-                        📄 Baixar PDF
+                        📄 Baixar PDF (indisponibilidades)
                       </button>
                     </div>
                   </div>

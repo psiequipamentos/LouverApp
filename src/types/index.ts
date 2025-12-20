@@ -84,6 +84,7 @@ export type Escalado = {
   escala_id: string
   usuario_id: string
   funcao: string
+  is_ministrante: boolean
   created_at: string
   usuario?: { id: string; nome: string } | null
 }
