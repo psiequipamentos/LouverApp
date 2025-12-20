@@ -328,39 +328,43 @@ export function ImportarCSVPanel({
 
         {/* Preview dos dados */}
         {csvData.length > 0 && (
-          <div className="rounded-2xl bg-slate-950/30 p-4 shadow-sm ring-1 ring-slate-800/60">
-            <h3 className="text-xs font-semibold text-slate-300 mb-2">
-              Preview ({csvData.length} linha(s) para importar)
-            </h3>
-            <div className="overflow-x-auto">
-              <table className="w-full text-[10px] text-slate-300">
-                <thead>
-                  <tr className="border-b border-slate-700">
-                    {csvHeaders.map((header, i) => (
-                      <th key={i} className="px-2 py-1 text-left font-semibold text-emerald-400">
-                        {header}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {csvData.slice(0, 5).map((row, rowIdx) => (
-                    <tr key={rowIdx} className="border-b border-slate-700/50">
-                      {row.map((cell, cellIdx) => (
-                        <td key={cellIdx} className="px-2 py-1 truncate max-w-[150px]">
-                          {cell || '-'}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {csvData.length > 5 && (
-                <p className="text-[10px] text-slate-500 mt-2">
-                  ... e mais {csvData.length - 5} linha(s)
-                </p>
-              )}
+          <div className="rounded-2xl bg-white/90 p-4 shadow-[0_12px_40px_-28px_rgba(15,23,42,0.55)] ring-1 ring-slate-100">
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <h3 className="text-sm font-semibold text-slate-900">
+                Preview ({csvData.length} linha{csvData.length === 1 ? '' : 's'} para importar)
+              </h3>
+              <span className="text-[11px] text-slate-500">Mostrando até 5 linhas</span>
             </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              {csvData.slice(0, 5).map((row, rowIdx) => (
+                <article
+                  key={rowIdx}
+                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] shadow-inner"
+                >
+                  <div className="flex items-center justify-between text-[10px] uppercase tracking-wide text-slate-500 mb-2">
+                    <span>Linha {rowIdx + 1}</span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-700 font-medium">
+                      {row.filter(Boolean).length}/{row.length} campos
+                    </span>
+                  </div>
+                  <dl className="grid grid-cols-1 gap-2">
+                    {row.map((cell, cellIdx) => (
+                      <div key={cellIdx} className="rounded-lg bg-white px-2 py-1.5 border border-slate-100">
+                        <dt className="text-[10px] text-slate-500">{csvHeaders[cellIdx] ?? `Coluna ${cellIdx + 1}`}</dt>
+                        <dd className="text-[11px] font-medium text-slate-800 truncate">{cell || '—'}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </article>
+              ))}
+            </div>
+
+            {csvData.length > 5 && (
+              <p className="text-[11px] text-slate-500 mt-3">
+                ... e mais {csvData.length - 5} linha(s)
+              </p>
+            )}
           </div>
         )}
 

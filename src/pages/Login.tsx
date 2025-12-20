@@ -235,18 +235,16 @@ export function Login({ onAuthSuccess }: AuthScreenProps) {
   // Tela de recuperação de senha
   if (showForgotPassword) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-900 px-4">
-        <div className="w-full max-w-md bg-slate-800/80 border border-slate-700 rounded-xl p-6 shadow-lg">
-          <h1 className="text-2xl font-bold text-emerald-400 text-center mb-2">
-            Recuperar Senha
-          </h1>
-          <p className="text-sm text-slate-300 text-center mb-6">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-sky-50 via-white to-indigo-50 px-4">
+        <div className="w-full max-w-md rounded-2xl bg-white/90 p-6 shadow-[0_18px_60px_-28px_rgba(15,23,42,0.45)] ring-1 ring-slate-100 backdrop-blur">
+          <h1 className="text-2xl font-bold text-slate-900 text-center mb-2">Recuperar Senha</h1>
+          <p className="text-sm text-slate-500 text-center mb-6">
             Digite seu e-mail para receber instruções de recuperação de senha.
           </p>
 
           <form onSubmit={handleForgotPassword} className="space-y-4">
             <div className="space-y-1">
-              <label className="block text-sm font-medium text-slate-200" htmlFor="email">
+              <label className="block text-sm font-medium text-slate-700" htmlFor="email">
                 E-mail
               </label>
               <input
@@ -255,27 +253,23 @@ export function Login({ onAuthSuccess }: AuthScreenProps) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="w-full rounded-md border border-slate-600 bg-slate-900 px-3 py-2 text-sm text-slate-50 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                 placeholder="voce@igreja.com"
               />
             </div>
 
             {error && (
-              <p className="text-sm text-red-400 bg-red-950/40 border border-red-500/40 rounded-md px-3 py-2">
-                {error}
-              </p>
+              <p className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-3 py-2">{error}</p>
             )}
 
             {message && !error && (
-              <p className="text-sm text-emerald-300 bg-emerald-950/40 border border-emerald-500/40 rounded-md px-3 py-2">
-                {message}
-              </p>
+              <p className="text-sm text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2">{message}</p>
             )}
 
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 w-full rounded-md bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-emerald-400 disabled:opacity-60 disabled:cursor-not-allowed"
+              className="mt-2 w-full rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-400 disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {loading ? 'Enviando...' : 'Enviar e-mail de recuperação'}
             </button>
@@ -287,7 +281,7 @@ export function Login({ onAuthSuccess }: AuthScreenProps) {
                 setError(null)
                 setMessage(null)
               }}
-              className="w-full text-sm text-slate-400 hover:text-slate-200 underline"
+              className="w-full text-sm text-slate-500 hover:text-slate-900 underline"
             >
               Voltar para o login
             </button>
@@ -298,25 +292,21 @@ export function Login({ onAuthSuccess }: AuthScreenProps) {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-900 px-4">
-      <div className="w-full max-w-md bg-slate-800/80 border border-slate-700 rounded-xl p-6 shadow-lg">
-        <h1 className="text-2xl font-bold text-emerald-400 text-center mb-2">
-          LouvorApp
-        </h1>
-        <p className="text-sm text-slate-300 text-center mb-6">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-sky-50 via-white to-indigo-50 px-4 py-6">
+      <div className="w-full max-w-md rounded-3xl bg-white/90 p-6 shadow-[0_18px_60px_-28px_rgba(15,23,42,0.45)] ring-1 ring-slate-100 backdrop-blur">
+        <h1 className="text-2xl font-bold text-slate-900 text-center mb-2">LouvorApp</h1>
+        <p className="text-sm text-slate-600 text-center mb-6">
           {mode === 'login'
             ? 'Entre para acessar seu ministério de louvor.'
             : 'Crie sua conta para começar a usar o LouvorApp.'}
         </p>
 
-        <div className="flex mb-4 rounded-lg bg-slate-900/60 p-1 text-sm">
+        <div className="flex mb-4 rounded-full bg-slate-100 p-1 text-sm">
           <button
             type="button"
             onClick={() => setMode('login')}
-            className={`flex-1 py-2 rounded-md font-medium transition-colors ${
-              mode === 'login'
-                ? 'bg-emerald-500 text-slate-900'
-                : 'text-slate-200 hover:bg-slate-800'
+            className={`flex-1 py-2 rounded-full font-medium transition-colors ${
+              mode === 'login' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-700 hover:bg-white'
             }`}
           >
             Entrar
@@ -324,10 +314,8 @@ export function Login({ onAuthSuccess }: AuthScreenProps) {
           <button
             type="button"
             onClick={() => setMode('register')}
-            className={`flex-1 py-2 rounded-md font-medium transition-colors ${
-              mode === 'register'
-                ? 'bg-emerald-500 text-slate-900'
-                : 'text-slate-200 hover:bg-slate-800'
+            className={`flex-1 py-2 rounded-full font-medium transition-colors ${
+              mode === 'register' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-700 hover:bg-white'
             }`}
           >
             Criar conta
@@ -338,24 +326,24 @@ export function Login({ onAuthSuccess }: AuthScreenProps) {
           {/* Opções de tipo de registro */}
           {mode === 'register' && !registerType && (
             <div className="space-y-3">
-              <p className="text-sm text-slate-300 text-center">Como deseja se cadastrar?</p>
+              <p className="text-sm text-slate-600 text-center">Como deseja se cadastrar?</p>
               <button
                 type="button"
                 onClick={() => setRegisterType('new_church')}
-                className="w-full p-4 rounded-lg border border-slate-600 bg-slate-900/50 hover:bg-slate-800 hover:border-emerald-500/50 transition-all text-left"
+                className="w-full p-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white hover:border-emerald-200 transition-all text-left shadow-sm"
               >
-                <span className="text-emerald-400 font-semibold">⛪ Criar nova igreja</span>
-                <p className="text-xs text-slate-400 mt-1">
+                <span className="text-emerald-600 font-semibold">⛪ Criar nova igreja</span>
+                <p className="text-xs text-slate-500 mt-1">
                   Sou líder e quero cadastrar minha igreja no sistema
                 </p>
               </button>
               <button
                 type="button"
                 onClick={() => setRegisterType('invited')}
-                className="w-full p-4 rounded-lg border border-slate-600 bg-slate-900/50 hover:bg-slate-800 hover:border-emerald-500/50 transition-all text-left"
+                className="w-full p-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white hover:border-emerald-200 transition-all text-left shadow-sm"
               >
-                <span className="text-emerald-400 font-semibold">✉️ Fui convidado</span>
-                <p className="text-xs text-slate-400 mt-1">
+                <span className="text-emerald-600 font-semibold">✉️ Fui convidado</span>
+                <p className="text-xs text-slate-500 mt-1">
                   Recebi um convite por e-mail para entrar em uma igreja
                 </p>
               </button>
@@ -369,7 +357,7 @@ export function Login({ onAuthSuccess }: AuthScreenProps) {
               {mode === 'register' && registerType === 'new_church' && (
                 <>
                   <div className="space-y-1">
-                    <label className="block text-sm font-medium text-slate-200" htmlFor="nomeIgreja">
+                    <label className="block text-sm font-medium text-slate-700" htmlFor="nomeIgreja">
                       Nome da Igreja
                     </label>
                     <input
@@ -378,12 +366,12 @@ export function Login({ onAuthSuccess }: AuthScreenProps) {
                       value={nomeIgreja}
                       onChange={(e) => setNomeIgreja(e.target.value)}
                       required
-                      className="w-full rounded-md border border-slate-600 bg-slate-900 px-3 py-2 text-sm text-slate-50 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                       placeholder="Igreja Batista Central"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="block text-sm font-medium text-slate-200" htmlFor="cnpjIgreja">
+                    <label className="block text-sm font-medium text-slate-700" htmlFor="cnpjIgreja">
                       CNPJ da Igreja
                     </label>
                     <input
@@ -392,13 +380,13 @@ export function Login({ onAuthSuccess }: AuthScreenProps) {
                       value={cnpjIgreja}
                       onChange={(e) => setCnpjIgreja(formatarCNPJ(e.target.value))}
                       required
-                      className="w-full rounded-md border border-slate-600 bg-slate-900 px-3 py-2 text-sm text-slate-50 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                       placeholder="00.000.000/0000-00"
                       maxLength={18}
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="block text-sm font-medium text-slate-200" htmlFor="nomeUsuario">
+                    <label className="block text-sm font-medium text-slate-700" htmlFor="nomeUsuario">
                       Seu Nome
                     </label>
                     <input
@@ -407,7 +395,7 @@ export function Login({ onAuthSuccess }: AuthScreenProps) {
                       value={nomeUsuario}
                       onChange={(e) => setNomeUsuario(e.target.value)}
                       required
-                      className="w-full rounded-md border border-slate-600 bg-slate-900 px-3 py-2 text-sm text-slate-50 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                       placeholder="João Silva"
                     />
                   </div>
@@ -415,7 +403,7 @@ export function Login({ onAuthSuccess }: AuthScreenProps) {
               )}
 
               <div className="space-y-1">
-                <label className="block text-sm font-medium text-slate-200" htmlFor="email">
+                <label className="block text-sm font-medium text-slate-700" htmlFor="email">
                   E-mail
                 </label>
                 <input
@@ -424,13 +412,13 @@ export function Login({ onAuthSuccess }: AuthScreenProps) {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="w-full rounded-md border border-slate-600 bg-slate-900 px-3 py-2 text-sm text-slate-50 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                   placeholder="voce@igreja.com"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="block text-sm font-medium text-slate-200" htmlFor="password">
+                <label className="block text-sm font-medium text-slate-700" htmlFor="password">
                   Senha
                 </label>
                 <input
@@ -439,7 +427,7 @@ export function Login({ onAuthSuccess }: AuthScreenProps) {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="w-full rounded-md border border-slate-600 bg-slate-900 px-3 py-2 text-sm text-slate-50 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                   placeholder="••••••••"
                 />
               </div>

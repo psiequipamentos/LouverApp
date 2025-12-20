@@ -8,8 +8,8 @@ import { Dashboard } from './pages/Dashboard'
 
 function AppShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-white">
-      <div className="mx-auto w-full max-w-[980px] px-4 sm:px-6 lg:px-8 py-4">{children}</div>
+    <div className="min-h-screen w-full overflow-x-hidden bg-gradient-to-br from-sky-50 via-white to-indigo-50">
+      <div className="mx-auto w-full max-w-[1024px] px-4 sm:px-6 lg:px-8 py-6">{children}</div>
     </div>
   )
 }
@@ -126,13 +126,13 @@ function App() {
   if (sessionError) {
     return (
       <AppShell>
-        <div className="min-h-[calc(100vh-2rem)] flex items-center justify-center bg-slate-900 px-4 rounded-2xl">
-          <div className="max-w-md bg-slate-800/80 border border-red-500/40 rounded-xl p-6 text-sm text-red-200">
-            <p className="font-semibold mb-2">Erro de sessão</p>
-            <p className="mb-4">{sessionError}</p>
+        <div className="min-h-[calc(100vh-2rem)] flex items-center justify-center px-4">
+          <div className="max-w-md rounded-2xl bg-white/90 p-6 text-sm text-slate-800 shadow-[0_18px_60px_-28px_rgba(15,23,42,0.45)] ring-1 ring-red-100">
+            <p className="font-semibold mb-2 text-red-600">Erro de sessão</p>
+            <p className="mb-4 text-slate-600">{sessionError}</p>
             <button
               onClick={() => void carregarSessao()}
-              className="rounded-md bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-900 hover:bg-emerald-400"
+              className="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-400"
             >
               Tentar novamente
             </button>
