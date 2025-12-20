@@ -475,9 +475,9 @@ export function Dashboard({ user }: { user: AppUser }) {
       </header>
 
       <div className="mb-5 flex items-center justify-between gap-3">
-          <div className="flex-1 flex flex-wrap gap-2 rounded-2xl border border-slate-700/70 bg-slate-900/80 p-2 text-[11px]">
+          <div className="flex-1 grid grid-cols-3 gap-2 rounded-2xl border border-slate-700/70 bg-slate-900/80 p-2 text-[11px]">
             <button
-              className={`flex-1 min-w-[140px] inline-flex items-center justify-center gap-1 rounded-full px-3 py-1.5 transition ${
+              className={`w-full inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 transition ${
                 activeTab === 'overview'
                   ? 'bg-emerald-500 text-slate-900 shadow'
                   : 'text-slate-400 hover:text-slate-100'
@@ -489,7 +489,7 @@ export function Dashboard({ user }: { user: AppUser }) {
               <span>Visão geral</span>
             </button>
             <button
-              className={`flex-1 min-w-[140px] inline-flex items-center justify-center gap-1 rounded-full px-3 py-1.5 transition ${
+              className={`w-full inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 transition ${
                 activeTab === 'musicas'
                   ? 'bg-emerald-500 text-slate-900 shadow'
                   : 'text-slate-400 hover:text-slate-100'
@@ -501,7 +501,7 @@ export function Dashboard({ user }: { user: AppUser }) {
               <span>Músicas</span>
             </button>
             <button
-              className={`flex-1 min-w-[140px] inline-flex items-center justify-center gap-1 rounded-full px-3 py-1.5 transition ${
+              className={`w-full inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 transition ${
                 activeTab === 'escala'
                   ? 'bg-emerald-500 text-slate-900 shadow'
                   : 'text-slate-400 hover:text-slate-100'
