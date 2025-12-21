@@ -410,7 +410,7 @@ export function Dashboard({ user }: { user: AppUser }) {
                 <button
                   type="button"
                   onClick={() => setAdminMenuOpen((prev) => !prev)}
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-600 bg-slate-900/80 text-slate-200 hover:bg-slate-800"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-900/80 text-slate-200 shadow-sm hover:bg-slate-800"
                   aria-label="Administração"
                   aria-haspopup="menu"
                   aria-expanded={adminMenuOpen}
@@ -427,7 +427,7 @@ export function Dashboard({ user }: { user: AppUser }) {
                 {adminMenuOpen && (
                   <div
                     role="menu"
-                    className="absolute right-0 mt-2 w-64 rounded-xl border border-slate-700/70 bg-slate-950/95 p-1 shadow-lg z-20"
+                    className="absolute right-0 mt-2 w-64 rounded-xl bg-slate-950/95 p-1 shadow-lg z-20"
                   >
                     {(
                       [
@@ -466,7 +466,7 @@ export function Dashboard({ user }: { user: AppUser }) {
               </div>
               <button
                 onClick={handleSignOut}
-                className="rounded-full border border-slate-600 px-3 py-1 text-[11px] hover:bg-slate-800"
+                className="rounded-full bg-slate-900/60 px-3 py-1 text-[11px] shadow-sm hover:bg-slate-800"
               >
                 Sair
               </button>
@@ -475,7 +475,7 @@ export function Dashboard({ user }: { user: AppUser }) {
       </header>
 
       <div className="mb-5 flex items-center justify-between gap-3">
-          <div className="flex-1 grid grid-cols-3 gap-2 rounded-2xl border border-slate-700/70 bg-slate-900/80 p-2 text-[11px]">
+          <div className="flex-1 grid grid-cols-3 gap-2 rounded-2xl bg-slate-900/60 p-2 text-[11px] shadow-sm">
             <button
               className={`w-full inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 transition ${
                 activeTab === 'overview'
@@ -518,7 +518,7 @@ export function Dashboard({ user }: { user: AppUser }) {
       {activeTab === 'overview' && (
         <main className="space-y-4">
             {/* Estatísticas de Músicas */}
-            <section className="w-full rounded-2xl border border-slate-700/70 bg-slate-900/80 p-4 shadow-sm">
+            <section className="w-full rounded-2xl bg-slate-900/60 p-4 shadow-sm">
               <div className="flex items-center justify-between gap-3 mb-3">
                 <div className="flex items-center gap-2">
                   <div className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-800/80 text-xs">
@@ -534,7 +534,7 @@ export function Dashboard({ user }: { user: AppUser }) {
                   <select
                     value={mesesFiltro}
                     onChange={(e) => setMesesFiltro(Number(e.target.value))}
-                    className="rounded-full border border-slate-600 bg-slate-950/80 px-3 py-1 text-[11px] text-slate-50 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    className="rounded-full bg-slate-950/80 px-3 py-1 text-[11px] text-slate-50 shadow-sm focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   >
                     {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((m) => (
                       <option key={m} value={m}>
@@ -575,7 +575,7 @@ export function Dashboard({ user }: { user: AppUser }) {
               )}
             </section>
 
-            <section className="w-full rounded-2xl border border-slate-700/70 bg-slate-900/80 p-4 space-y-3 shadow-sm">
+            <section className="w-full rounded-2xl bg-slate-900/60 p-4 space-y-3 shadow-sm">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <div className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-800/80 text-xs">
@@ -611,7 +611,7 @@ export function Dashboard({ user }: { user: AppUser }) {
                     return (
                       <div
                         key={item.id}
-                        className="rounded-2xl bg-slate-900/80 border border-slate-700/70 px-3 py-3 space-y-2"
+                        className="rounded-2xl bg-slate-900/60 px-3 py-3 space-y-2 shadow-sm"
                       >
                         {/* Cabeçalho do evento */}
                         <div className="flex items-start justify-between gap-3">
@@ -637,7 +637,7 @@ export function Dashboard({ user }: { user: AppUser }) {
 
                         {/* Lista de músicas */}
                         {item.musicas.length > 0 && (
-                          <div className="mt-2 border-t border-slate-700/70 pt-2">
+                          <div className="mt-3 pt-2">
                             <p className="text-[10px] text-slate-500 uppercase tracking-wide mb-1.5">🎶 Repertório</p>
                             <div className="space-y-1.5">
                               {item.musicas.map((em, idx) => (
