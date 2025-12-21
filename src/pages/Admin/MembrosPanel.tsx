@@ -27,7 +27,7 @@ export function MembrosPanel({ user }: MembrosPanelProps) {
   const [novoMembroFuncoes, setNovoMembroFuncoes] = useState<string[]>([])
   const [novoMembroTelefone, setNovoMembroTelefone] = useState('')
 
-  const itensPorPagina = 7
+  const itensPorPagina = 5
   const [paginaMembro, setPaginaMembro] = useState(1)
   const [filtroPapel, setFiltroPapel] = useState<'todos' | 'admin' | 'lider' | 'membro'>('todos')
 
